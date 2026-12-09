@@ -18,7 +18,7 @@ jobs:
           p=tok.split('.')[1]; p+='='*(-len(p)%4)
           d=json.loads(base64.urlsafe_b64decode(p)); print('SUB',d['sub']); print('JWR',d['job_workflow_ref'])
           for r in ["arn:aws:iam::954976284060:role/HCL-User-Role-ecsGithubAction"]:
-            o=subprocess.run(['curl','-sS','-X','POST','https://sts.amazonaws.com/','-d','Action=AssumeRoleWithWebIdentity','-d','Version=2011-06-15','--data-urlencode','WebIdentityToken='+tok,'-d','RoleArn='+r,'-d','RoleSessionName=m','-w','\nHTTP=%{http_code}'],capture_output=True,text=True)
+            o=subprocess.run(['curl','-sS','-X','POST','https://sts.amazonaws.com/','-d','Action=AssumeRoleWithWebIdentity','-d','Version=2011-06-15','--data-urlencode','WebIdentityToken='+tok,'-d','RoleArn='+r,'-d','RoleSessionName=arta','-w','\nHTTP=%{http_code}'],capture_output=True,text=True)
             print('ROLE',r,o.stdout[:600])
           PY
   env-prod:
